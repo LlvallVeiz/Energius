@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Energius - Dasbor Pemantauan Energi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/chartjs-chart-matrix@2.0.1/dist/chartjs-chart-matrix.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f0f2f5; }
+        #background-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1; /* Place it behind all other content */
+        }
+        .card { background-color: rgba(255, 255, 255, 0.8); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 1rem; padding: 1.5rem; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1); transition: all 0.3s ease-in-out; }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); }
+        .toggle-checkbox:checked + .toggle-bg { background-color: #0d9488; } /* Teal-600 */
+        .toggle-checkbox:checked + .toggle-bg .dot { transform: translateX(100%); }
+        .nav-link.active { background-image: linear-gradient(to right, #3b82f6, #16a34a); color: white; font-weight: 600; } /* Blue-Green Gradient */
+        .nav-link.active svg { color: white; }
+        .page-content { display: none; }
+        .page-content.active { display: block; animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; background: #d1d5db; border-radius: 5px; outline: none; opacity: 0.7; transition: opacity .2s; }
+        input[type=range]:hover { opacity: 1; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; background: #0d9488; cursor: pointer; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 5px rgba(0,0,0,0.2); } /* Teal-600 */
+        input[type=range]::-moz-range-thumb { width: 20px; height: 20px; background: #0d9488; cursor: pointer; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 5px rgba(0,0,0,0.2); } /* Teal-600 */
+    </style>
+</head>
+<body class="text-gray-800">
+    <canvas id="background-animation"></canvas>
+    <div class="relative min-h-screen md:flex">
+        <!-- Mobile Menu Button -->
+        <div class="md:hidden flex justify-start items-center p-4 bg-white/80 backdrop-blur-sm shadow-md space-x-4">
+            <button id="mobile-menu-button" class="text-gray-600 focus:outline-none">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+            </button>
+            <h1 class="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-green-500">Energius</h1>
+        </div>
+
+        <!-- Sidebar -->
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-30 w-64 bg-white/80 backdrop-blur-sm shadow-lg flex flex-col flex-shrink-0 transform -translate-x-full md:relative md:translate-x-0 transition-transform duration-300 ease-in-out">
+            <div class="p-6 text-center">
+                <h1 class="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-green-500">Energius</h1>
+                <p class="text-sm text-gray-500">Smart Energy</p>
+            </div>
+            <nav id="sidebar-nav" class="flex-1 px-4 py-2 space-y-2">
+                <a href="#dasbor" class="nav-link flex items-center px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-lg active"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>Dasbor</a>
+                <a href="#analitik" class="nav-link flex items-center px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-lg"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>Analitik</a>
+                <a href="#kontrol" class="nav-link flex items-center px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-lg"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>Kontrol</a>
+                <a href="#riwayat" class="nav-link flex items-center px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-lg"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>Riwayat</a>
+            </nav>
+            <div class="p-4 mt-auto"><div class="card !p-4 bg-gradient-to-br from-blue-500 to-green-600 text-white"><h3 class="font-bold text-center mb-2">Mode Hemat Daya</h3><p class="text-xs text-blue-100 text-center mb-4">Aktifkan untuk mengurangi konsumsi daya.</p><button class="w-full bg-white hover:bg-gray-100 text-blue-600 font-bold py-2 px-4 rounded-lg transition-colors">Aktifkan</button></div></div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 p-6 lg:p-8 overflow-y-auto">
+            <!-- PAGE: DASBOR -->
+            <section id="page-dasbor" class="page-content active">
+                 <header class="hidden md:flex flex-wrap justify-between items-center mb-8 gap-4"><div><h2 class="text-3xl font-bold">Dasbor Utama</h2><p class="text-gray-500">Ringkasan penggunaan energi Anda secara real-time.</p></div><div class="flex items-center space-x-2 bg-white/80 backdrop-blur-sm px-4 py-2 rounded-full shadow-sm"><span class="relative flex h-3 w-3"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span><span class="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span></span><span class="font-semibold text-green-600">Terhubung</span></div></header>
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 mb-6">
+                    <div class="card">
+                        <h3 class="font-semibold text-gray-500">Riwayat Penggunaan</h3>
+                        <p class="text-4xl font-bold mt-2" id="total-kwh-value">427.0 <span class="text-2xl text-gray-500">kWh</span></p>
+                        <p class="text-lg text-gray-600" id="biaya-energi-value">Rp 625.000</p>
+                        <div class="flex items-center justify-between mt-2">
+                            <button id="prev-month-btn" class="p-1 rounded-full hover:bg-gray-100">&lt;</button>
+                            <span id="month-display" class="text-sm font-semibold text-center">Agustus 2025</span>
+                            <button id="next-month-btn" class="p-1 rounded-full hover:bg-gray-100">&gt;</button>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="font-semibold text-gray-500">Arus per Lantai (PZEM)</h3>
+                            <div class="flex items-center space-x-1">
+                                <button id="pzem-prev-btn" class="p-1 rounded-full hover:bg-gray-100 text-sm">&lt;</button>
+                                <button id="pzem-next-btn" class="p-1 rounded-full hover:bg-gray-100 text-sm">&gt;</button>
+                            </div>
+                        </div>
+                        <div id="pzem-slider-content" class="space-y-3">
+                            <!-- Content will be injected by JavaScript -->
+                        </div>
+                    </div>
+                    <div class="card">
+                         <div class="flex items-center justify-between">
+                            <h3 class="font-semibold text-gray-500">Faktor Daya (PF)</h3>
+                            <span id="pf-month-display" class="text-sm font-semibold">Agustus</span>
+                        </div>
+                        <p id="pf-value" class="text-6xl font-bold mt-4 text-center text-green-600">0.98</p>
+                        <p id="pf-status" class="text-center text-gray-500 mt-2">Kualitas daya sangat baik</p>
+                         <div class="flex items-center justify-center mt-2">
+                            <button id="pf-prev-btn" class="p-1 rounded-full hover:bg-gray-100">&lt;</button>
+                            <span class="text-xs mx-2">Geser Bulan</span>
+                            <button id="pf-next-btn" class="p-1 rounded-full hover:bg-gray-100">&gt;</button>
+                        </div>
+                    </div>
+                     <div class="card">
+                        <h3 class="font-semibold text-gray-500">Waktu Puncak</h3>
+                        <p class="text-4xl font-bold mt-2">18:00-21:00</p>
+                        <p class="text-sm text-gray-500 mt-1">Sama dengan biasanya</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 gap-6 mb-6">
+                    <div class="card">
+                        <div class="flex flex-col md:flex-row justify-between items-center mb-4 gap-2">
+                            <h3 class="font-bold text-lg">Grafik Penggunaan Mingguan</h3>
+                            <div class="flex items-center space-x-2">
+                                <button id="graph-prev-month-btn" class="px-2 py-1 text-xs rounded-md hover:bg-gray-100">&lt;&lt;</button>
+                                <button id="graph-prev-week-btn" class="px-2 py-1 text-xs rounded-md hover:bg-gray-100">&lt;</button>
+                                <span id="graph-week-display" class="text-sm font-semibold text-center w-28">Minggu 1 - Agt</span>
+                                <button id="graph-next-week-btn" class="px-2 py-1 text-xs rounded-md hover:bg-gray-100">&gt;</button>
+                                <button id="graph-next-month-btn" class="px-2 py-1 text-xs rounded-md hover:bg-gray-100">&gt;&gt;</button>
+                            </div>
+                        </div>
+                        <div class="h-80"><canvas id="dailyUsageChart"></canvas></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PAGE: ANALITIK -->
+            <section id="page-analitik" class="page-content">
+                <header class="flex flex-wrap justify-between items-center mb-8 gap-4"><div><h2 class="text-3xl font-bold">Analitik & Prediksi</h2><p class="text-gray-500">Analisis mendalam dan prediksi biaya untuk masa depan.</p></div></header>
+                <div class="grid grid-cols-1 gap-6 mb-6">
+                    <div class="card"><h3 class="font-bold text-lg mb-4">Biaya Listrik per Bulan (1 Tahun)</h3><div class="h-80"><canvas id="monthlyCostChart"></canvas></div></div>
+                </div>
+                <div class="card mb-6"><h3 class="font-bold text-lg mb-4">Heatmap Konsumsi Mingguan (kWh)</h3><p class="text-sm text-gray-500 mb-4">Visualisasikan jam-jam sibuk penggunaan energi Anda. Semakin gelap warnanya, semakin tinggi konsumsinya.</p><div class="h-96"><canvas id="heatmapChart"></canvas></div></div>
+            </section>
+
+            <!-- PAGE: KONTROL -->
+            <section id="page-kontrol" class="page-content">
+                <header class="flex flex-wrap justify-between items-center mb-8 gap-4"><div><h2 class="text-3xl font-bold">Pusat Kontrol</h2><p class="text-gray-500">Kelola semua perangkat dan jadwal dari satu tempat.</p></div><button class="bg-gradient-to-r from-blue-500 to-green-500 hover:from-blue-600 hover:to-green-600 text-white font-bold py-2 px-4 rounded-lg flex items-center"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" /></svg>Tambah Jadwal</button></header>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
+                    <div class="card"><h3 class="font-bold text-lg mb-4">Ruang Tamu</h3><div class="space-y-4"><div class="p-3 bg-gray-50/80 backdrop-blur-sm rounded-lg"><div class="flex items-center justify-between"><span>Lampu Utama</span><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" class="sr-only peer toggle-checkbox" checked><div class="w-11 h-6 bg-gray-200 rounded-full peer peer-checked:bg-teal-600 toggle-bg"><div class="absolute top-0.5 left-[2px] bg-white border rounded-full h-5 w-5 transition-transform duration-300 ease-in-out dot"></div></div></label></div><div class="mt-3"><label class="text-xs text-gray-500">Kecerahan: <span class="font-bold text-teal-600" id="dimmer-value">100%</span></label><input id="dimmer-slider" type="range" min="0" max="100" value="100" class="mt-1"></div></div><div class="p-3 bg-gray-50/80 backdrop-blur-sm rounded-lg"><div class="flex items-center justify-between"><span>Air Conditioner</span><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" class="sr-only peer toggle-checkbox" checked><div class="w-11 h-6 bg-gray-200 rounded-full peer peer-checked:bg-teal-600 toggle-bg"><div class="absolute top-0.5 left-[2px] bg-white border rounded-full h-5 w-5 transition-transform duration-300 ease-in-out dot"></div></div></label></div><div class="flex items-center justify-between mt-3"><label class="text-xs text-gray-500">Suhu</label><div class="flex items-center"><button class="w-8 h-8 rounded-full bg-gray-200 hover:bg-gray-300">-</button><span class="w-12 text-center font-bold text-lg">22°C</span><button class="w-8 h-8 rounded-full bg-gray-200 hover:bg-gray-300">+</button></div></div></div></div></div>
+                    <div class="card"><h3 class="font-bold text-lg mb-4">Dapur</h3><div class="space-y-3"><div class="p-3 bg-gray-50/80 backdrop-blur-sm rounded-lg"><span>Lampu Dapur</span><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" class="sr-only peer toggle-checkbox" checked><div class="w-11 h-6 bg-gray-200 rounded-full peer peer-checked:bg-teal-600 toggle-bg"><div class="absolute top-0.5 left-[2px] bg-white border rounded-full h-5 w-5 transition-transform duration-300 ease-in-out dot"></div></div></label></div><div class="p-3 bg-gray-50/80 backdrop-blur-sm rounded-lg text-gray-400"><span>Kulkas</span><label class="relative inline-flex items-center cursor-not-allowed"><input type="checkbox" class="sr-only peer" checked disabled><div class="w-11 h-6 bg-gray-200 rounded-full toggle-bg"><div class="absolute top-0.5 left-[2px] bg-white border rounded-full h-5 w-5 transition-transform duration-300 ease-in-out dot"></div></div></label></div><div class="p-3 bg-gray-50/80 backdrop-blur-sm rounded-lg"><span>Microwave</span><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" class="sr-only peer toggle-checkbox"><div class="w-11 h-6 bg-gray-200 rounded-full peer peer-checked:bg-teal-600 toggle-bg"><div class="absolute top-0.5 left-[2px] bg-white border rounded-full h-5 w-5 transition-transform duration-300 ease-in-out dot"></div></div></label></div></div></div>
+                    <div class="card">
+                        <h3 class="font-bold text-lg mb-2">Notifikasi</h3>
+                        <p class="text-xs text-gray-500 mb-4">Atur batas penggunaan energi dan notifikasi Telegram Anda.</p>
+                        <div class="space-y-4">
+                            <div>
+                                <label for="telegram-id" class="block text-sm font-medium text-gray-700">Chat ID Telegram</label>
+                                <input type="text" id="telegram-id" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-teal-500 focus:border-teal-500" placeholder="Masukkan Chat ID">
+                            </div>
+                            <div>
+                                <label for="monthly-budget" class="block text-sm font-medium text-gray-700">Anggaran Bulanan</label>
+                                <div class="mt-1 relative rounded-md shadow-sm">
+                                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                        <span class="text-gray-500 sm:text-sm">Rp</span>
+                                    </div>
+                                    <input type="number" id="monthly-budget" class="block w-full p-2 pl-7 border border-gray-300 rounded-md focus:ring-teal-500 focus:border-teal-500" placeholder="1000000">
+                                </div>
+                            </div>
+                            <button class="w-full bg-gradient-to-r from-blue-500 to-green-500 hover:from-blue-600 hover:to-green-600 text-white font-bold py-2 px-4 rounded-lg">Save</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- PAGE: RIWAYAT -->
+            <section id="page-riwayat" class="page-content">
+                <header class="flex flex-wrap justify-between items-center mb-8 gap-4"><div><h2 class="text-3xl font-bold">Riwayat & Laporan</h2><p class="text-gray-500">Tinjau semua aktivitas dan unduh laporan bulanan.</p></div></header>
+                <div class="card">
+                    <div class="flex flex-wrap items-center justify-between mb-4 gap-4"><h3 class="font-bold text-lg">Log Aktivitas</h3><div class="flex items-center gap-4"><input type="date" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-teal-500 focus:border-teal-500 block w-full p-2.5"><select class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-teal-500 focus:border-teal-500 block w-full p-2.5"><option selected>Semua Perangkat</option><option>AC Ruang Tamu</option><option>Lampu Teras</option><option>Sistem</option></select></div></div>
+                    <div class="overflow-x-auto"><table class="w-full text-sm text-left text-gray-500">
+                        <thead class="text-xs text-gray-700 uppercase bg-gray-50"><tr><th scope="col" class="px-6 py-3">Waktu</th><th scope="col" class="px-6 py-3">Perangkat</th><th scope="col" class="px-6 py-3">Aktivitas</th><th scope="col" class="px-6 py-3">Pemicu</th></tr></thead>
+                        <tbody>
+                            <tr class="bg-white border-b hover:bg-gray-50"><td class="px-6 py-4">15/07/2025 22:15:03</td><td class="px-6 py-4 font-medium text-gray-900">AC Ruang Tamu</td><td class="px-6 py-4">Dinyalakan</td><td class="px-6 py-4">Manual</td></tr>
+                            <tr class="bg-gray-50 border-b hover:bg-gray-100"><td class="px-6 py-4">15/07/2025 21:00:10</td><td class="px-6 py-4 font-medium text-gray-900">Sistem</td><td class="px-6 py-4 text-yellow-600">Peringatan: Tegangan rendah</td><td class="px-6 py-4">Otomatis</td></tr>
+                            <tr class="bg-white border-b hover:bg-gray-50"><td class="px-6 py-4">15/07/2025 18:30:00</td><td class="px-6 py-4 font-medium text-gray-900">Lampu Teras</td><td class="px-6 py-4">Dinyalakan</td><td class="px-6 py-4">Jadwal</td></tr>
+                            <tr class="bg-gray-50 border-b hover:bg-gray-100"><td class="px-6 py-4">15/07/2025 07:00:05</td><td class="px-6 py-4 font-medium text-gray-900">Pemanas Air</td><td class="px-6 py-4">Dimatikan</td><td class="px-6 py-4">Manual</td></tr>
+                            <tr class="bg-white border-b hover:bg-gray-50"><td class="px-6 py-4">15/07/2025 06:00:00</td><td class="px-6 py-4 font-medium text-gray-900">Sirkuit Utama</td><td class="px-6 py-4 text-red-600">Pemutus Darurat Aktif</td><td class="px-6 py-4">Manual</td></tr>
+                        </tbody>
+                    </table></div>
+                    <div class="flex justify-end items-center mt-4"><span class="text-sm text-gray-700 mr-4">Halaman 1 dari 10</span><div class="inline-flex rounded-md shadow-sm"><button class="px-4 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-l-lg hover:bg-gray-100" disabled>Sebelumnya</button><button class="px-4 py-2 text-sm font-medium text-gray-900 bg-white border-t border-b border-gray-300 hover:bg-gray-100">Selanjutnya</button></div></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // --- NAVIGATION LOGIC ---
+        const navLinks = document.querySelectorAll('.nav-link');
+        const pages = document.querySelectorAll('.page-content');
+        
+        // --- CHARTING LOGIC ---
+        const charts = {};
+        const chartsInitialized = {
+            dasbor: false,
+            analitik: false,
+        };
+        
+        function showPage(pageId) { 
+            pages.forEach(p => p.classList.toggle('active', p.id === `page-${pageId}`)); 
+            navLinks.forEach(l => l.classList.toggle('active', l.hash === `#${pageId}`));
+            
+            if (pageId === 'dasbor' && !chartsInitialized.dasbor) {
+                initDasborCharts();
+            } else if (pageId === 'analitik' && !chartsInitialized.analitik) {
+                initAnalitikCharts();
+            }
+        }
+        
+        document.getElementById('sidebar-nav').addEventListener('click', (e) => { 
+            const l = e.target.closest('.nav-link'); 
+            if (l) { 
+                e.preventDefault(); 
+                const pageId = l.hash.substring(1); 
+                showPage(pageId); 
+                window.location.hash = pageId; 
+            } 
+        });
+        
+        const initialPage = window.location.hash.substring(1) || 'dasbor';
+        
+
+        // --- DATA SIMULATION ---
+        const monthlyData = [
+            { month: "Januari 2025", kwh: 350.5, biaya: 506300, pf: 0.92, pzem: [{lantai: 1, arus: 1.8, tegangan: 221, daya: 390}, {lantai: 2, arus: 1.5, tegangan: 220, daya: 330}] },
+            { month: "Februari 2025", kwh: 330.2, biaya: 476900, pf: 0.93, pzem: [{lantai: 1, arus: 1.7, tegangan: 219, daya: 370}, {lantai: 2, arus: 1.4, tegangan: 221, daya: 310}] },
+            { month: "Maret 2025", kwh: 380.5, biaya: 549700, pf: 0.95, pzem: [{lantai: 1, arus: 1.9, tegangan: 220, daya: 410}, {lantai: 2, arus: 1.6, tegangan: 220, daya: 350}] },
+            { month: "April 2025", kwh: 395.2, biaya: 570900, pf: 0.96, pzem: [{lantai: 1, arus: 2.0, tegangan: 222, daya: 440}, {lantai: 2, arus: 1.7, tegangan: 219, daya: 370}] },
+            { month: "Mei 2025", kwh: 410.8, biaya: 593500, pf: 0.97, pzem: [{lantai: 1, arus: 2.1, tegangan: 218, daya: 450}, {lantai: 2, arus: 1.8, tegangan: 220, daya: 390}] },
+            { month: "Juni 2025", kwh: 402.1, biaya: 580900, pf: 0.98, pzem: [{lantai: 1, arus: 2.0, tegangan: 220, daya: 440}, {lantai: 2, arus: 1.7, tegangan: 221, daya: 370}] },
+        ];
+        let currentMonthIndex = 5; // Start with June 2025
+        let currentPzemFloorIndex = 0;
+        let currentPfMonthIndex = 5;
+
+        const weeklyData = Array.from({ length: 6 }, () => 
+            Array.from({ length: 4 }, () => 
+                Array.from({ length: 7 }, () => Math.floor(Math.random() * 8) + 7)
+            )
+        );
+        let currentGraphMonthIndex = 5;
+        let currentGraphWeekIndex = 0;
+
+        function updateDashboardCards() {
+            const data = monthlyData[currentMonthIndex];
+            document.getElementById('total-kwh-value').innerHTML = `${data.kwh.toFixed(1)} <span class="text-2xl text-gray-500">kWh</span>`;
+            document.getElementById('biaya-energi-value').textContent = `Rp ${data.biaya.toLocaleString('id-ID')}`;
+            document.getElementById('month-display').textContent = data.month;
+        }
+
+        function updatePzemSlider() {
+            const pzemData = monthlyData[currentMonthIndex].pzem[currentPzemFloorIndex];
+            const content = `
+                <div><p class="text-sm font-bold text-lg">Lantai ${pzemData.lantai}</p></div>
+                <div class="text-sm"><span class="font-semibold">Arus:</span> <span class="float-right">${pzemData.arus.toFixed(1)} A</span></div>
+                <div class="text-sm"><span class="font-semibold">Tegangan:</span> <span class="float-right">${pzemData.tegangan.toFixed(0)} V</span></div>
+                <div class="text-sm"><span class="font-semibold">Daya:</span> <span class="float-right">${pzemData.daya.toFixed(0)} W</span></div>
+            `;
+            document.getElementById('pzem-slider-content').innerHTML = content;
+        }
+
+        function updatePfSlider() {
+            const data = monthlyData[currentPfMonthIndex];
+            const pfValueEl = document.getElementById('pf-value');
+            const pfStatusEl = document.getElementById('pf-status');
+            document.getElementById('pf-month-display').textContent = data.month.split(' ')[0];
+            pfValueEl.textContent = data.pf.toFixed(2);
+
+            if (data.pf > 0.95) {
+                pfValueEl.className = 'text-6xl font-bold mt-4 text-center text-green-600';
+                pfStatusEl.textContent = 'Kualitas daya sangat baik';
+            } else if (data.pf > 0.85) {
+                pfValueEl.className = 'text-6xl font-bold mt-4 text-center text-yellow-500';
+                pfStatusEl.textContent = 'Kualitas daya baik';
+            } else {
+                pfValueEl.className = 'text-6xl font-bold mt-4 text-center text-red-500';
+                pfStatusEl.textContent = 'Perlu perbaikan';
+            }
+        }
+
+        function updateWeeklyGraph() {
+            const monthName = monthlyData[currentGraphMonthIndex].month.split(' ')[0].substring(0, 3);
+            const weekLabels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+            charts.dailyUsageChart.data.labels = weekLabels;
+            charts.dailyUsageChart.data.datasets[0].data = weeklyData[currentGraphMonthIndex][currentGraphWeekIndex];
+            charts.dailyUsageChart.update();
+            document.getElementById('graph-week-display').textContent = `Minggu ${currentGraphWeekIndex + 1} - ${monthName}`;
+        }
+
+        document.getElementById('prev-month-btn').addEventListener('click', () => { if (currentMonthIndex > 0) { currentMonthIndex--; updateDashboardCards(); updatePzemSlider(); } });
+        document.getElementById('next-month-btn').addEventListener('click', () => { if (currentMonthIndex < monthlyData.length - 1) { currentMonthIndex++; updateDashboardCards(); updatePzemSlider(); } });
+        document.getElementById('pzem-prev-btn').addEventListener('click', () => { currentPzemFloorIndex = (currentPzemFloorIndex - 1 + 2) % 2; updatePzemSlider(); });
+        document.getElementById('pzem-next-btn').addEventListener('click', () => { currentPzemFloorIndex = (currentPzemFloorIndex + 1) % 2; updatePzemSlider(); });
+        document.getElementById('pf-prev-btn').addEventListener('click', () => { if (currentPfMonthIndex > 0) { currentPfMonthIndex--; updatePfSlider(); } });
+        document.getElementById('pf-next-btn').addEventListener('click', () => { if (currentPfMonthIndex < monthlyData.length - 1) { currentPfMonthIndex++; updatePfSlider(); } });
+
+        document.getElementById('graph-prev-week-btn').addEventListener('click', () => { if (currentGraphWeekIndex > 0) { currentGraphWeekIndex--; updateWeeklyGraph(); } });
+        document.getElementById('graph-next-week-btn').addEventListener('click', () => { if (currentGraphWeekIndex < 3) { currentGraphWeekIndex++; updateWeeklyGraph(); } });
+        document.getElementById('graph-prev-month-btn').addEventListener('click', () => { if (currentGraphMonthIndex > 0) { currentGraphMonthIndex--; currentGraphWeekIndex = 0; updateWeeklyGraph(); } });
+        document.getElementById('graph-next-month-btn').addEventListener('click', () => { if (currentGraphMonthIndex < weeklyData.length - 1) { currentGraphMonthIndex++; currentGraphWeekIndex = 0; updateWeeklyGraph(); } });
+
+        function initDasborCharts() {
+            Chart.register(Chart.controllers.matrix);
+            charts.dailyUsageChart = new Chart(document.getElementById('dailyUsageChart'), {
+                type:'bar', data:{ labels: [], datasets:[{ label:'kWh', data: [], backgroundColor:c=>{const{chart}=c;const{ctx,chartArea}=chart;if(!chartArea)return'rgba(22, 163, 74, 0.8)';const g=ctx.createLinearGradient(0,chartArea.bottom,0,chartArea.top);g.addColorStop(0,'rgba(59, 130, 246, 0.8)');g.addColorStop(1,'rgba(74, 222, 128, 0.8)');return g;}, borderRadius:8, barPercentage: 0.6 }] },
+                options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{drawBorder:false},ticks:{callback:v=>v+' kWh'}},x:{grid:{display:true}}}}
+            });
+            chartsInitialized.dasbor = true;
+            updateDashboardCards();
+            updatePzemSlider();
+            updatePfSlider();
+            updateWeeklyGraph();
+        }
+
+        function initAnalitikCharts() {
+            charts.monthlyCostChart = new Chart(document.getElementById('monthlyCostChart'), {
+                type: 'bar', data: { labels: monthlyData.map(d => d.month.split(' ')[0]), datasets: [{ label: 'Biaya (Rp)', data: monthlyData.map(d => d.biaya), backgroundColor: 'rgba(13, 148, 136, 0.7)', borderColor: 'rgba(13, 148, 136, 1)', borderWidth: 1, borderRadius: 5 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: false, ticks: { callback: v => 'Rp ' + (v/1000) + 'k' } } } }
+            });
+            const heatmapData = []; const days = ['Min','Sen','Sel','Rab','Kam','Jum','Sab']; const hours = Array.from({length:24},(_,i)=>`${i.toString().padStart(2,'0')}:00`);
+            days.forEach((day,dayIndex)=>{hours.forEach((hour,hourIndex)=>{let value=Math.random()*0.5;if(hourIndex>17&&hourIndex<22)value+=Math.random()*0.8;if(dayIndex===0||dayIndex===6)value+=Math.random()*0.4;heatmapData.push({x:day,y:hour,v:value});});});
+            charts.heatmapChart = new Chart(document.getElementById('heatmapChart'),{type:'matrix',data:{datasets:[{label:'Konsumsi (kWh)',data:heatmapData,backgroundColor:c=>{const v=c.dataset.data[c.dataIndex].v;const a=(v-0.1)/1.5;return`rgba(13, 148, 136, ${a})`;},borderColor:'rgba(255, 255, 255, 0.5)',borderWidth:1,width:c=>(c.chart.chartArea||{}).width/days.length-1,height:c=>(c.chart.chartArea||{}).height/hours.length-1}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:false,tooltip:{callbacks:{title:()=>'',label:c=>{const i=c.dataset.data[c.dataIndex];return[`Hari: ${i.x}`,`Jam: ${i.y}`,`Konsumsi: ${i.v.toFixed(2)} kWh`];}}}},scales:{x:{type:'category',labels:days,grid:{display:false}},y:{type:'category',labels:hours,offset:true,grid:{display:false}}}}});
+            chartsInitialized.analitik = true;
+        }
+        
+        showPage(initialPage);
+        
+        // --- MOBILE MENU LOGIC ---
+        const mobileMenuButton = document.getElementById('mobile-menu-button');
+        const sidebar = document.getElementById('sidebar');
+        mobileMenuButton.addEventListener('click', () => {
+            sidebar.classList.toggle('-translate-x-full');
+        });
+        
+        // --- BACKGROUND ANIMATION LOGIC ---
+        const canvas = document.getElementById('background-animation');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let particlesArray;
+
+        class Particle {
+            constructor(x, y, directionX, directionY, size, color) { this.x = x; this.y = y; this.directionX = directionX; this.directionY = directionY; this.size = size; this.color = color; }
+            draw() { ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2, false); ctx.fillStyle = this.color; ctx.fill(); }
+            update() { if (this.x > canvas.width || this.x < 0) { this.directionX = -this.directionX; } if (this.y > canvas.height || this.y < 0) { this.directionY = -this.directionY; } this.x += this.directionX; this.y += this.directionY; this.draw(); }
+        }
+
+        function init() {
+            particlesArray = [];
+            let numberOfParticles = (canvas.height * canvas.width) / 9000;
+            for (let i = 0; i < numberOfParticles; i++) {
+                let size = (Math.random() * 2) + 1;
+                let x = (Math.random() * ((innerWidth - size * 2) - (size * 2)) + size * 2);
+                let y = (Math.random() * ((innerHeight - size * 2) - (size * 2)) + size * 2);
+                let directionX = (Math.random() * .4) - 0.2;
+                let directionY = (Math.random() * .4) - 0.2;
+                let color = 'rgba(13, 148, 136, 0.5)';
+                particlesArray.push(new Particle(x, y, directionX, directionY, size, color));
+            }
+        }
+
+        function animate() { requestAnimationFrame(animate); ctx.clearRect(0,0,innerWidth, innerHeight); for (let i = 0; i < particlesArray.length; i++) { particlesArray[i].update(); } connect(); }
+
+        function connect(){
+            let opacityValue = 1;
+            for (let a = 0; a < particlesArray.length; a++) {
+                for (let b = a; b < particlesArray.length; b++) {
+                    let distance = ((particlesArray[a].x - particlesArray[b].x) * (particlesArray[a].x - particlesArray[b].x)) + ((particlesArray[a].y - particlesArray[b].y) * (particlesArray[a].y - particlesArray[b].y));
+                    if (distance < (canvas.width/7) * (canvas.height/7)) {
+                        opacityValue = 1 - (distance/20000);
+                        ctx.strokeStyle='rgba(59, 130, 246, ' + opacityValue + ')';
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.moveTo(particlesArray[a].x, particlesArray[a].y);
+                        ctx.lineTo(particlesArray[b].x, particlesArray[b].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        window.addEventListener('resize', function(){ canvas.width = innerWidth; canvas.height = innerHeight; init(); });
+        init();
+        animate();
+    </script>
+</body>
+</html>
