@@ -214,7 +214,11 @@
                 e.preventDefault(); 
                 const pageId = l.hash.substring(1); 
                 showPage(pageId); 
-                window.location.hash = pageId; 
+                window.location.hash = pageId;
+                // FIX: Close sidebar on mobile after clicking a link
+                if (window.innerWidth < 768) {
+                    sidebar.classList.add('-translate-x-full');
+                }
             } 
         });
         
